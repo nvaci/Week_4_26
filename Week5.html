@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="" xml:lang="">
+  <head>
+    <title>Lecture 5: SEM (Path models)</title>
+    <meta charset="utf-8" />
+    <meta name="author" content="Dr Nemanja Vaci" />
+    <meta name="date" content="2026-03-18" />
+    <script src="Week5_files/header-attrs/header-attrs.js"></script>
+    <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
+  </head>
+  <body>
+    <textarea id="source">
+class: center, middle, inverse, title-slide
+
+.title[
+# Lecture 5: SEM (Path models)
+]
+.author[
+### Dr Nemanja Vaci
+]
+.institute[
+### University of Sheffield
+]
+.date[
+### 2026-03-18
+]
+
+---
+
+
+
+
+
+
+## Press record
+
+---
+
+## Intended learning outcomes
+
+Motivate utilisation of path and CFA models; Argue how they connect to other models that we covered at the course. &lt;br/&gt;&lt;br/&gt;
+
+Calculate number of free parameters and degrees of freedom of the proposed model. &lt;br/&gt;&lt;br/&gt;
+
+Build a model in R statistical environment, estimate, and interpret the coefficients. &lt;br/&gt;&lt;br/&gt;
+
+Criticise, modify, compare, and evaluate the fit of the proposed models. 
+
+
+---
+## Structural equation modelling (SEM)
+
+General framework that uses various models to test relationships among variables &lt;br/&gt;
+
+Other terms: covariance structure analysis, covariance structure modelling, __causal modelling__&lt;br/&gt;
+
+Sewell Wright - "mathematical tool for drawing __causal__ conclusions from a combination of of observational data and __theoretical assumptions__" 
+
+Waves:
+  1. Causal modelling through path models &lt;br/&gt;
+  2. Latent structures - factor analysis &lt;br/&gt;
+  3. Structural causal models &lt;br/&gt; &lt;br/&gt;&lt;br/&gt;
+  
+SEM is a general modelling framework that is composed of measurement model and the structural model. 
+
+???
+Judea Pearl - [The Causal Foundations of Structural Equation Modeling](https://ftp.cs.ucla.edu/pub/stat_ser/r370.pdf)
+
+Measurement model focuses on the estimation of latent or composite variables &lt;br/&gt;
+Structural model focuses on the estimation of relations between manifest  and/or latent variables in the model (path model) &lt;br/&gt;
+
+Terminology:  &lt;br/&gt;
+
+Manifest variables: observed/collected variables &lt;br/&gt; &lt;br/&gt; 
+Latent variables: infered measures - hypothetical constructs  &lt;br/&gt;
+ - Indicator variables: measures used to infer the latent concepts
+&lt;br/&gt;
+&lt;br/&gt; 
+
+Endogenous variables: dependent outcomes &lt;br/&gt; &lt;br/&gt; 
+Exogenous variables: predictors &lt;br/&gt; &lt;br/&gt; &lt;br/&gt; 
+
+Focus on covariance structure instead of mean &lt;br/&gt; &lt;br/&gt; 
+---
+## How do multiple causes combine to influence an outcome?
+.pull-left[
+Decompose correlations into causal pathways
+
+H - heritability components  
+G - genetic pathways  
+E, D - environment  
+Chance - random variation
+
+
+To compute an effect:
+1. Trace a path from X -&gt; Y
+2. Multiply coefficients along the path
+3. Sum across all valid paths
+
+If interested in the effect of Heritability on the Outcome:
+H" -&gt; G (b) __*__ G -&gt; H (a) __*__ H -&gt; O (h) &lt;br/&gt; __+__ H" -&gt; G" (b) __*__ G" -&gt; H (a)
+]
+
+.pull-right[
+&lt;img src="Wright.png" width="90%"&gt;
+]
+---
+## Structural part of the model (path analysis)
+
+Model that test relationship between set of variables, often arranged in some sort of structural form.
+&lt;br/&gt;
+
+Path modelling = multiple regressions + causal structure &lt;br/&gt;
+- System of regressions/equations &lt;br/&gt;
+- Variables can be both predictors and outcomes simultaneously &lt;br/&gt;
+- You are estimating direct and indirect effects &lt;br/&gt;
+
+
+???
+.center[
+&lt;img src="graphical.png", width = "120%"&gt; &lt;br/&gt;
+]
+---
+
+## First step: Specification of the model
+
+Early childhood experiences influence cognitive development. Children who engage more frequently in structured activities (e.g., reading or drawing) tend to develop stronger cognitive abilities. One explanation is that these activities increase social engagement (e.g., interaction with caregivers), which supports learning.
+
+In addition, structured activities may also improve attention and self-regulation, which further enhances cognitive development. Nutrition also supports brain development and contributes directly to cognitive abilities, but also it's effects can be mediated through improved attention. 
+
+Researchers therefore hypothesise that structured activities and nutrition influence cognitive abilities both directly and indirectly through multiple pathways, including social engagement and attention.
+
+???
+Representation of our hypothetical assumptions in the form of the structural equation model
+---
+
+## First step: Specification of the model
+
+.center[
+&lt;img src="GeneralExample.png", width = "80%"&gt; &lt;br/&gt;
+]
+
+---
+## Can model be estimated? 
+
+Total Number of the parameters that we can estimate: `\(\frac{variables*(variables+1)}{2}\)` &lt;br/&gt; 
+Number of moments = 15&lt;br/&gt;
+
+
+.center[
+&lt;img src="GeneralExample.png", width = "70%"&gt; &lt;br/&gt;
+]
+
+---
+## Number of observations
+
+
+
+
+``` r
+Matrix&lt;-cov(Babies[,c('Nutrition','StructuredAct','Attention','SocialEngagement','CognitiveAb')])
+Matrix[upper.tri(Matrix)]&lt;-NA
+knitr::kable(Matrix, format = 'html')
+```
+
+&lt;table&gt;
+ &lt;thead&gt;
+  &lt;tr&gt;
+   &lt;th style="text-align:left;"&gt;   &lt;/th&gt;
+   &lt;th style="text-align:right;"&gt; Nutrition &lt;/th&gt;
+   &lt;th style="text-align:right;"&gt; StructuredAct &lt;/th&gt;
+   &lt;th style="text-align:right;"&gt; Attention &lt;/th&gt;
+   &lt;th style="text-align:right;"&gt; SocialEngagement &lt;/th&gt;
+   &lt;th style="text-align:right;"&gt; CognitiveAb &lt;/th&gt;
+  &lt;/tr&gt;
+ &lt;/thead&gt;
+&lt;tbody&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; Nutrition &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 29.36708 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; NA &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; NA &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; NA &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; NA &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; StructuredAct &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; -13.15898 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 2524.05387 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; NA &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; NA &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; NA &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; Attention &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 74.13537 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; -26.31428 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 248.08556 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; NA &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; NA &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; SocialEngagement &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; -17.27102 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 1583.62222 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; -56.02618 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 1219.1171 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; NA &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; CognitiveAb &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 148.00214 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 1240.22693 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 456.96534 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 858.7603 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 1726.013 &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+
+---
+## How many parameters are we estimating?
+
+.center[
+&lt;img src="ModelParameters.png", width = "70%"&gt; &lt;br/&gt;
+]
+
+Parameters that we are estimating = variances (V1, V2) + covariances (2) + regression pathways (a1, a2, b1, b2, c1, c2) + residuals (E1, E2, E3) = 13
+---
+
+## Second step: model identification
+
+1. Under-indentified: more free parameters than total possible parameters  &lt;br/&gt; &lt;br/&gt;
+2. Just-identified: equal number of free parameters and total possible parameters  &lt;br/&gt;&lt;br/&gt;
+3. Over-identified: fewer free parameters than total possible parameters  &lt;br/&gt; &lt;br/&gt;
+&lt;br/&gt;
+Parameters can either be: free, fixed or constrained  &lt;br/&gt;
+
+---
+
+## Third step: estimation of the model
+
+&lt;style type="text/css"&gt;
+pre {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+pre[class] {
+  max-height: 80px;
+}
+&lt;/style&gt;
+
+&lt;style type="text/css"&gt;
+.scroll-100 {
+  max-height: 80px;
+  overflow-y: auto;
+  background-color: inherit;
+}
+&lt;/style&gt;
+
+
+``` r
+modelAbility &lt;- '
+  Attention ~ Nutrition
+  SocialEngagement ~ StructuredAct
+  CognitiveAb ~ Nutrition + StructuredAct + Attention + SocialEngagement
+  Attention ~~ SocialEngagement
+  Nutrition ~~ StructuredAct
+'
+```
+--
+
+``` r
+fit1&lt;-sem(modelAbility, data=Babies)
+summary(fit1)
+```
+
+```
+## lavaan 0.6-21 ended normally after 43 iterations
+## 
+##   Estimator                                         ML
+##   Optimization method                           NLMINB
+##   Number of model parameters                        13
+## 
+##   Number of observations                           100
+## 
+## Model Test User Model:
+##                                                       
+##   Test statistic                                 1.266
+##   Degrees of freedom                                 2
+##   P-value (Chi-square)                           0.531
+## 
+## Parameter Estimates:
+## 
+##   Standard errors                             Standard
+##   Information                                 Expected
+##   Information saturated (h1) model          Structured
+## 
+## Regressions:
+##                      Estimate  Std.Err  z-value  P(&gt;|z|)
+##   Attention ~                                           
+##     Nutrition           2.501    0.143   17.547    0.000
+##   SocialEngagement ~                                    
+##     StructuredAct       0.628    0.030   21.237    0.000
+##   CognitiveAb ~                                         
+##     Nutrition           1.699    0.362    4.688    0.000
+##     StructuredAct       0.084    0.045    1.853    0.064
+##     Attention           1.498    0.126   11.905    0.000
+##     SocialEngagmnt      0.688    0.065   10.514    0.000
+## 
+## Covariances:
+##                    Estimate  Std.Err  z-value  P(&gt;|z|)
+##  .Attention ~~                                        
+##    .SocialEngagmnt  -16.802   11.728   -1.433    0.152
+##   Nutrition ~~                                        
+##     StructuredAct   -13.027   26.985   -0.483    0.629
+## 
+## Variances:
+##                    Estimate  Std.Err  z-value  P(&gt;|z|)
+##    .Attention        60.342    8.534    7.071    0.000
+##    .SocialEngagmnt  223.279   31.576    7.071    0.000
+##    .CognitiveAb      93.590   13.236    7.071    0.000
+##     Nutrition        29.073    4.112    7.071    0.000
+##     StructuredAct  2498.813  353.386    7.071    0.000
+```
+
+---
+
+## Step four: model evaluation
+
+Chi-square test: measure of how well model-implied covariance matrix fits data covariance &lt;br/&gt; &lt;br/&gt;
+
+We would prefer not to reject the null hypothesis in this case &lt;br/&gt;
+
+Assumptions: &lt;br/&gt;
+Multivariate normality &lt;br/&gt;
+N is sufficiently large (150+)&lt;br/&gt;
+Parameters are not at boundary or invalid (e.g. variance of zero)&lt;br/&gt;&lt;br/&gt;&lt;br/&gt;
+
+With the large samples it is sensitive to small misfits &lt;br/&gt;
+Nonormality induces bias &lt;br/&gt; 
+---
+
+## Other fit indices
+
+``` r
+summary(fit1, fit.measures=TRUE)
+```
+
+```
+## lavaan 0.6-21 ended normally after 43 iterations
+## 
+##   Estimator                                         ML
+##   Optimization method                           NLMINB
+##   Number of model parameters                        13
+## 
+##   Number of observations                           100
+## 
+## Model Test User Model:
+##                                                       
+##   Test statistic                                 1.266
+##   Degrees of freedom                                 2
+##   P-value (Chi-square)                           0.531
+## 
+## Model Test Baseline Model:
+## 
+##   Test statistic                               603.188
+##   Degrees of freedom                                10
+##   P-value                                        0.000
+## 
+## User Model versus Baseline Model:
+## 
+##   Comparative Fit Index (CFI)                    1.000
+##   Tucker-Lewis Index (TLI)                       1.006
+## 
+## Loglikelihood and Information Criteria:
+## 
+##   Loglikelihood user model (H0)              -1970.332
+##   Loglikelihood unrestricted model (H1)      -1969.699
+##                                                       
+##   Akaike (AIC)                                3966.663
+##   Bayesian (BIC)                              4000.530
+##   Sample-size adjusted Bayesian (SABIC)       3959.473
+## 
+## Root Mean Square Error of Approximation:
+## 
+##   RMSEA                                          0.000
+##   90 Percent confidence interval - lower         0.000
+##   90 Percent confidence interval - upper         0.173
+##   P-value H_0: RMSEA &lt;= 0.050                    0.608
+##   P-value H_0: RMSEA &gt;= 0.080                    0.295
+## 
+## Standardized Root Mean Square Residual:
+## 
+##   SRMR                                           0.020
+## 
+## Parameter Estimates:
+## 
+##   Standard errors                             Standard
+##   Information                                 Expected
+##   Information saturated (h1) model          Structured
+## 
+## Regressions:
+##                      Estimate  Std.Err  z-value  P(&gt;|z|)
+##   Attention ~                                           
+##     Nutrition           2.501    0.143   17.547    0.000
+##   SocialEngagement ~                                    
+##     StructuredAct       0.628    0.030   21.237    0.000
+##   CognitiveAb ~                                         
+##     Nutrition           1.699    0.362    4.688    0.000
+##     StructuredAct       0.084    0.045    1.853    0.064
+##     Attention           1.498    0.126   11.905    0.000
+##     SocialEngagmnt      0.688    0.065   10.514    0.000
+## 
+## Covariances:
+##                    Estimate  Std.Err  z-value  P(&gt;|z|)
+##  .Attention ~~                                        
+##    .SocialEngagmnt  -16.802   11.728   -1.433    0.152
+##   Nutrition ~~                                        
+##     StructuredAct   -13.027   26.985   -0.483    0.629
+## 
+## Variances:
+##                    Estimate  Std.Err  z-value  P(&gt;|z|)
+##    .Attention        60.342    8.534    7.071    0.000
+##    .SocialEngagmnt  223.279   31.576    7.071    0.000
+##    .CognitiveAb      93.590   13.236    7.071    0.000
+##     Nutrition        29.073    4.112    7.071    0.000
+##     StructuredAct  2498.813  353.386    7.071    0.000
+```
+
+---
+
+## Other fit indices
+.center[
+&lt;img src="fitInd.png", width = "60%"&gt;
+]
+
+???
+TLI: fit of .95 indicates that the fitted model improves the fit by 95% relative to the null mode, works OK with smaller sample sizes &lt;br/&gt; &lt;br/&gt;
+CFI: Same as TLI, but not very sensitive to sample size &lt;br/&gt; &lt;br/&gt;
+RMSEA: difference between the residuals of the sample covariance matrix and hypothesized model. If we have different scales it is hard to interpret, then we can check standardised root mean square residual (SRMR)&lt;br/&gt;&lt;br/&gt;
+---
+
+## Direct and indirect
+
+.center[
+&lt;img src="simplified.png", width = "60%"&gt; 
+]
+
+Direct effect (c): subgroups/cases that differ by one unit on X, but are equal on M are estimated to differ by __c__ units on Y. &lt;br/&gt;
+
+Indirect effect: &lt;br/&gt;
+  a) X -&gt; M: cases that differ by one unit in X are estimated to differ by __a__ units on M &lt;br/&gt;
+  b) M -&gt; Y: cases that differ by one unit in M, but are equal on X, are estimated to differ by __b__ units on Y &lt;br/&gt;&lt;br/&gt;
+The indirect effect of X on Y through M is a product of __a__ and __b__. The two cases that differ by one unit on X are estimated to differ by __ab__ units on Y as a result of the effect of X on M which affects Y. 
+
+---
+## Direct and indirect
+
+
+``` r
+modelAbility &lt;- '
+  Attention ~ a1*Nutrition
+  SocialEngagement ~ a2*StructuredAct
+  CognitiveAb ~ c1*Nutrition + c2*StructuredAct + b1*Attention + b2*SocialEngagement
+  Attention ~~ SocialEngagement
+  Nutrition ~~ StructuredAct
+
+  indirectAtt := a1*b1
+  directAtt := c1
+  totalAtt := indirectAtt+directAtt
+  
+  indirectAct := a2*b2
+  directAct := c2
+  totalAct := indirectAct+directAct
+'
+fitPath&lt;-sem(modelAbility, data=Babies)
+summary(fitPath)
+```
+
+```
+## lavaan 0.6-21 ended normally after 43 iterations
+## 
+##   Estimator                                         ML
+##   Optimization method                           NLMINB
+##   Number of model parameters                        13
+## 
+##   Number of observations                           100
+## 
+## Model Test User Model:
+##                                                       
+##   Test statistic                                 1.266
+##   Degrees of freedom                                 2
+##   P-value (Chi-square)                           0.531
+## 
+## Parameter Estimates:
+## 
+##   Standard errors                             Standard
+##   Information                                 Expected
+##   Information saturated (h1) model          Structured
+## 
+## Regressions:
+##                      Estimate  Std.Err  z-value  P(&gt;|z|)
+##   Attention ~                                           
+##     Nutrition (a1)      2.501    0.143   17.547    0.000
+##   SocialEngagement ~                                    
+##     StrctrdAc (a2)      0.628    0.030   21.237    0.000
+##   CognitiveAb ~                                         
+##     Nutrition (c1)      1.699    0.362    4.688    0.000
+##     StrctrdAc (c2)      0.084    0.045    1.853    0.064
+##     Attention (b1)      1.498    0.126   11.905    0.000
+##     SclEnggmn (b2)      0.688    0.065   10.514    0.000
+## 
+## Covariances:
+##                    Estimate  Std.Err  z-value  P(&gt;|z|)
+##  .Attention ~~                                        
+##    .SocialEngagmnt  -16.802   11.728   -1.433    0.152
+##   Nutrition ~~                                        
+##     StructuredAct   -13.027   26.985   -0.483    0.629
+## 
+## Variances:
+##                    Estimate  Std.Err  z-value  P(&gt;|z|)
+##    .Attention        60.342    8.534    7.071    0.000
+##    .SocialEngagmnt  223.279   31.576    7.071    0.000
+##    .CognitiveAb      93.590   13.236    7.071    0.000
+##     Nutrition        29.073    4.112    7.071    0.000
+##     StructuredAct  2498.813  353.386    7.071    0.000
+## 
+## Defined Parameters:
+##                    Estimate  Std.Err  z-value  P(&gt;|z|)
+##     indirectAtt       3.748    0.380    9.852    0.000
+##     directAtt         1.699    0.362    4.688    0.000
+##     totalAtt          5.447    0.279   19.518    0.000
+##     indirectAct       0.432    0.046    9.423    0.000
+##     directAct         0.084    0.045    1.853    0.064
+##     totalAct          0.516    0.028   18.377    0.000
+```
+???
+Interaction between the predictors can be included similar to the linear regression model by using (:) sign.&lt;br/&gt; &lt;br/&gt;
+
+modelAbilityInteraction&lt;-&lt;br/&gt;
+SocialBeh~Nutrition+PhyExer+GMA+__PhyExer:GMA__&lt;br/&gt;
+CognitiveAb~SocialBeh+Nutrition+GMA&lt;br/&gt;
+
+---
+
+## Model modification
+
+Add/take out theoretical pathways:
+
+
+``` r
+modelAbility2 &lt;- '
+  SocialEngagement ~ StructuredAct
+  CognitiveAb ~ Nutrition + StructuredAct + Attention + SocialEngagement
+  Attention ~~ SocialEngagement
+  Nutrition ~~ StructuredAct
+'
+
+fit2&lt;-sem(modelAbility2, data=Babies)
+
+lavTestLRT(fit1,fit2)
+```
+
+```
+## 
+## Chi-Squared Difference Test
+## 
+##      Df    AIC    BIC    Chisq Chisq diff  RMSEA Df diff Pr(&gt;Chisq)    
+## fit1  2 3966.7 4000.5   1.2659                                         
+## fit2  3 4104.3 4135.6 140.9194     139.65 1.1775       1  &lt; 2.2e-16 ***
+## ---
+## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+```
+
+---
+
+## Or check modification indices
+
+
+``` r
+modindices(fit2, sort=TRUE)
+```
+
+```
+##                 lhs op              rhs     mi    epc sepc.lv sepc.all sepc.nox
+## 31        Nutrition  ~        Attention 75.335  0.298   0.298    0.867    0.867
+## 35        Attention  ~        Nutrition 74.330  2.471   2.471    0.850    0.850
+## 20        Nutrition ~~        Attention 74.226 71.693  71.693    0.848    0.848
+## 29        Nutrition  ~      CognitiveAb 64.239  0.180   0.180    1.245    1.245
+## 33        Attention  ~      CognitiveAb  7.058  0.155   0.155    0.368    0.368
+## 28        Nutrition  ~ SocialEngagement  1.230 -0.040  -0.040   -0.257   -0.257
+## 21 SocialEngagement  ~      CognitiveAb  0.121  0.056   0.056    0.060    0.060
+## 22 SocialEngagement  ~        Nutrition  0.121  0.095   0.095    0.015    0.015
+## 15 SocialEngagement ~~        Nutrition  0.121  2.757   2.757    0.034    0.034
+## 34        Attention  ~    StructuredAct  0.111 -0.010  -0.010   -0.033   -0.033
+## 32        Attention  ~ SocialEngagement  0.111 -0.017  -0.017   -0.037   -0.037
+## 25    StructuredAct  ~      CognitiveAb  0.009  0.022   0.022    0.016    0.016
+## 27    StructuredAct  ~        Attention  0.008  0.028   0.028    0.009    0.009
+## 24    StructuredAct  ~ SocialEngagement  0.000  0.022   0.022    0.015    0.015
+```
+
+---
+
+## Prerequisites
+
+Theory: Strong theoretical assumptions that could be used to draw causal assumptions that could be tested using the data and specification of the model &lt;br/&gt;&lt;br/&gt;
+
+Data: large samples, N:p rule - 20:1, more data usually better estimates. &lt;br/&gt;
+ - We are not that interested in significance: &lt;br/&gt;&lt;br/&gt;
+  a) Overall behaviour of the model more interesting&lt;br/&gt;&lt;br/&gt;
+  b) More data higher probability of significant results (weak effects)&lt;br/&gt;&lt;br/&gt;
+  c) Latent models are estimated by anchoring on indicator variables, different estimation can result in different patterns&lt;br/&gt;&lt;br/&gt;
+
+---
+## Problems with SEM and alternatives
+
+1. Variables derived from the normal distribution &lt;br/&gt;
+2. Observations independent &lt;br/&gt;
+3. Large sample size &lt;br/&gt;
+
+---
+## PiecewiseSEM
+.center[
+&lt;img src="PiecewiseSEM.png", width = "50%"&gt; 
+]
+
+Variables are causally dependent if there is an arrow between them &lt;br/&gt;
+They are causally independent if there are no arrows between them &lt;br/&gt;
+&lt;br/&gt;
+X1 is causally independent from Y2 _conditional_ on Y1
+
+PiecewiseSEM performs a test of directional separation (d-sep) and asks whether causally independent paths are significant when controlling for variables on which causal process is conditional.
+
+???
+https://jonlefcheck.net/2014/07/06/piecewise-structural-equation-modeling-in-ecological-research/
+
+---
+
+## PiecewiseSEM 
+
+
+``` r
+#install.packages('piecewiseSEM)
+require(piecewiseSEM)
+model1&lt;-psem(lm(SocialEngagement~Nutrition, data=Babies),
+             lm(CognitiveAb~SocialEngagement+Nutrition+StructuredAct+Attention, data=Babies))
+summary(model1, .progressBar=FALSE)
+```
+
+```
+## 
+## Structural Equation Model of model1 
+## 
+## Call:
+##   SocialEngagement ~ Nutrition
+##   CognitiveAb ~ SocialEngagement + Nutrition + StructuredAct + Attention
+## 
+##     AIC
+##  1748.214
+## 
+## ---
+## Tests of directed separation:
+## 
+##                           Independ.Claim Test.Type DF Crit.Value P.Value    
+##   SocialEngagement ~ StructuredAct + ...      coef 97    20.7229  0.0000 ***
+##       SocialEngagement ~ Attention + ...      coef 97    -0.4514  0.6527    
+## 
+## --
+## Global goodness-of-fit:
+## 
+## Chi-Squared = 171.231 with P-value = 0 and on 2 degrees of freedom
+## Fisher's C = 169.754 with P-value = 0 and on 4 degrees of freedom
+## 
+## ---
+## Coefficients:
+## 
+##           Response        Predictor Estimate Std.Error DF Crit.Value P.Value
+##   SocialEngagement        Nutrition  -0.5881    0.6481 98    -0.9074  0.3664
+##        CognitiveAb SocialEngagement   0.6880    0.0675 95    10.1863  0.0000
+##        CognitiveAb        Nutrition   1.6992    0.3726 95     4.5601  0.0000
+##        CognitiveAb    StructuredAct   0.0842    0.0468 95     1.8010  0.0749
+##        CognitiveAb        Attention   1.4985    0.1292 95    11.6024  0.0000
+##   Std.Estimate    
+##        -0.0913    
+##         0.5782 ***
+##         0.2216 ***
+##         0.1018    
+##         0.5681 ***
+## 
+##   Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05
+## 
+## ---
+## Individual R-squared:
+## 
+##           Response method R.squared
+##   SocialEngagement   none      0.01
+##        CognitiveAb   none      0.95
+```
+
+---
+
+## Important aspects: theory
+
+- Difference between moderation and mediation &lt;br/&gt;
+- Interpretation of the predictors &lt;br/&gt;
+- Calculation of free parameters and total parameters &lt;br/&gt;
+- Model identification: three-types of identifications &lt;br/&gt;
+- Overall fit of the model 
+
+---
+
+## Important aspects: practice
+
+- Building path model: both continous and categorical exogenous variables &lt;br/&gt;
+- Calculation of the direct and indirect pathways for predictors of interest &lt;br/&gt;
+- Adding an interaction to path model &lt;br/&gt;
+- Interpretation of the coefficients &lt;br/&gt;
+- Getting fit indices of the model &lt;br/&gt;
+
+---
+## Literature
+
+Chapters 1 to 5 of Principles and Practice of Structural Equation Modeling by Rex B. Kline &lt;br/&gt;&lt;br/&gt; 
+
+Introduction to Mediation, Moderation, and Conditional Process Analysis: A Regression-Based Approach by Andrew F. Hayes &lt;br/&gt;&lt;br/&gt; 
+
+Latent Variable Modeling Using R: A Step-by-Step Guide by A. Alexander Beaujean &lt;br/&gt;&lt;br/&gt;
+
+---
+## Practical part
+
+RW3D ("Real World Worry Waves Dataset") is a multi-modal longitudinal dataset collected in the UK to study people's emotional and psychological responses to the COVID-19 pandemic over time. [Paper](https://www.nature.com/articles/s41597-023-02438-y?utm_source=chatgpt.com#Sec25)
+
+Worry about Covid -&gt; Anxiety -&gt; Worry about mental health
+
+Worry about Covid -&gt; Fear -&gt; Worry about mental health
+
+[Data](https://osf.io/9b85r/)
+
+---
+
+# Thank you for your attention
+    </textarea>
+<style data-target="print-only">@media screen {.remark-slide-container{display:block;}.remark-slide-scaler{box-shadow:none;}}</style>
+<script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
+<script>var slideshow = remark.create({
+  "slideNumberFormat": "%current%",
+  "highlightStyle": "github",
+  "highlightLines": true,
+  "ratio": "16:9",
+  "countIncrementalSlides": true
+});
+if (window.HTMLWidgets) slideshow.on('afterShowSlide', function (slide) {
+  window.dispatchEvent(new Event('resize'));
+});
+(function(d) {
+  var s = d.createElement("style"), r = d.querySelector(".remark-slide-scaler");
+  if (!r) return;
+  s.type = "text/css"; s.innerHTML = "@page {size: " + r.style.width + " " + r.style.height +"; }";
+  d.head.appendChild(s);
+})(document);
+
+(function(d) {
+  var el = d.getElementsByClassName("remark-slides-area");
+  if (!el) return;
+  var slide, slides = slideshow.getSlides(), els = el[0].children;
+  for (var i = 1; i < slides.length; i++) {
+    slide = slides[i];
+    if (slide.properties.continued === "true" || slide.properties.count === "false") {
+      els[i - 1].className += ' has-continuation';
+    }
+  }
+  var s = d.createElement("style");
+  s.type = "text/css"; s.innerHTML = "@media print { .has-continuation { display: none; } }";
+  d.head.appendChild(s);
+})(document);
+// delete the temporary CSS (for displaying all slides initially) when the user
+// starts to view slides
+(function() {
+  var deleted = false;
+  slideshow.on('beforeShowSlide', function(slide) {
+    if (deleted) return;
+    var sheets = document.styleSheets, node;
+    for (var i = 0; i < sheets.length; i++) {
+      node = sheets[i].ownerNode;
+      if (node.dataset["target"] !== "print-only") continue;
+      node.parentNode.removeChild(node);
+    }
+    deleted = true;
+  });
+})();
+// add `data-at-shortcutkeys` attribute to <body> to resolve conflicts with JAWS
+// screen reader (see PR #262)
+(function(d) {
+  let res = {};
+  d.querySelectorAll('.remark-help-content table tr').forEach(tr => {
+    const t = tr.querySelector('td:nth-child(2)').innerText;
+    tr.querySelectorAll('td:first-child .key').forEach(key => {
+      const k = key.innerText;
+      if (/^[a-z]$/.test(k)) res[k] = t;  // must be a single letter (key)
+    });
+  });
+  d.body.setAttribute('data-at-shortcutkeys', JSON.stringify(res));
+})(document);
+(function() {
+  "use strict"
+  // Replace <script> tags in slides area to make them executable
+  var scripts = document.querySelectorAll(
+    '.remark-slides-area .remark-slide-container script'
+  );
+  if (!scripts.length) return;
+  for (var i = 0; i < scripts.length; i++) {
+    var s = document.createElement('script');
+    var code = document.createTextNode(scripts[i].textContent);
+    s.appendChild(code);
+    var scriptAttrs = scripts[i].attributes;
+    for (var j = 0; j < scriptAttrs.length; j++) {
+      s.setAttribute(scriptAttrs[j].name, scriptAttrs[j].value);
+    }
+    scripts[i].parentElement.replaceChild(s, scripts[i]);
+  }
+})();
+(function() {
+  var links = document.getElementsByTagName('a');
+  for (var i = 0; i < links.length; i++) {
+    if (/^(https?:)?\/\//.test(links[i].getAttribute('href'))) {
+      links[i].target = '_blank';
+    }
+  }
+})();
+// adds .remark-code-has-line-highlighted class to <pre> parent elements
+// of code chunks containing highlighted lines with class .remark-code-line-highlighted
+(function(d) {
+  const hlines = d.querySelectorAll('.remark-code-line-highlighted');
+  const preParents = [];
+  const findPreParent = function(line, p = 0) {
+    if (p > 1) return null; // traverse up no further than grandparent
+    const el = line.parentElement;
+    return el.tagName === "PRE" ? el : findPreParent(el, ++p);
+  };
+
+  for (let line of hlines) {
+    let pre = findPreParent(line);
+    if (pre && !preParents.includes(pre)) preParents.push(pre);
+  }
+  preParents.forEach(p => p.classList.add("remark-code-has-line-highlighted"));
+})(document);</script>
+
+<script>
+slideshow._releaseMath = function(el) {
+  var i, text, code, codes = el.getElementsByTagName('code');
+  for (i = 0; i < codes.length;) {
+    code = codes[i];
+    if (code.parentNode.tagName !== 'PRE' && code.childElementCount === 0) {
+      text = code.textContent;
+      if (/^\\\((.|\s)+\\\)$/.test(text) || /^\\\[(.|\s)+\\\]$/.test(text) ||
+          /^\$\$(.|\s)+\$\$$/.test(text) ||
+          /^\\begin\{([^}]+)\}(.|\s)+\\end\{[^}]+\}$/.test(text)) {
+        code.outerHTML = code.innerHTML;  // remove <code></code>
+        continue;
+      }
+    }
+    i++;
+  }
+};
+slideshow._releaseMath(document);
+</script>
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+(function () {
+  var script = document.createElement('script');
+  script.type = 'text/javascript';
+  script.src  = 'https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-MML-AM_CHTML';
+  if (location.protocol !== 'file:' && /^https?:/.test(script.src))
+    script.src  = script.src.replace(/^https?:/, '');
+  document.getElementsByTagName('head')[0].appendChild(script);
+})();
+</script>
+  </body>
+</html>
